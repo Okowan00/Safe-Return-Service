@@ -1,0 +1,373 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Safe Return Service - Lambda functions and API Gateway
+
+Globals:
+  Function:
+    Timeout: 30
+    MemorySize: 512
+    Runtime: nodejs20.x
+    Environment:
+      Variables:
+        GEMINI_API_KEY: !Ref GeminiApiKey
+        SEOUL_API_KEY: !Ref SeoulApiKey
+        SAFE_MAP_API_KEY: !Ref SafeMapApiKey
+        SAFE182_ESSENTIAL_ID: !Ref Safe182EssentialId
+        SAFE182_AUTH_KEY: !Ref Safe182AuthKey
+        RDS_HOST: !Ref RDSHost
+        RDS_USER: !Ref RDSUser
+        RDS_PASSWORD: !Ref RDSPassword
+        RDS_DATABASE: !Ref RDSDatabase
+        RDS_PORT: !Ref RDSPort
+    Layers:
+      - !Ref CommonLayer
+    VpcConfig:
+      SecurityGroupIds: !Ref SecurityGroupIds
+      SubnetIds: !Ref SubnetIds
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - staging
+      - prod
+    Description: Deployment environment
+  
+  GeminiApiKey:
+    Type: String
+    NoEcho: true
+    Description: Google Gemini API Key
+  
+  SeoulApiKey:
+    Type: String
+    NoEcho: true
+    Description: Seoul Open API key
+  
+  SafeMapApiKey:
+    Type: String
+    NoEcho: true
+    Description: SafeMap API key
+  
+  Safe182EssentialId:
+    Type: String
+    NoEcho: true
+    Description: Safe182 Essential ID
+  
+  Safe182AuthKey:
+    Type: String
+    NoEcho: true
+    Description: Safe182 Auth Key
+  
+  RDSHost:
+    Type: String
+    Description: RDS endpoint
+  
+  RDSUser:
+    Type: String
+    Default: admin
+    Description: RDS username
+  
+  RDSPassword:
+    Type: String
+    NoEcho: true
+    Description: RDS password
+  
+  RDSDatabase:
+    Type: String
+    Default: safe_trail_db
+    Description: RDS database name
+  
+  RDSPort:
+    Type: Number
+    Default: 3306
+    Description: RDS port
+  
+  VpcId:
+    Type: String
+    Description: VPC ID where RDS is located
+  
+  SubnetIds:
+    Type: CommaDelimitedList
+    Description: Private Subnet IDs for Lambda
+  
+  SecurityGroupIds:
+    Type: CommaDelimitedList
+    Description: Security Group IDs for Lambda (allow RDS access)
+
+Resources:
+  # ============================================
+  # Lambda Layer (공통 라이브러리)
+  # ============================================
+  CommonLayer:
+      Type: AWS::Serverless::LayerVersion
+      Properties:
+        LayerName: CommonLayer
+        Description: Common modules used by functions.
+        ContentUri: lambda/layers/nodejs
+        CompatibleRuntimes:
+          - nodejs20.x  # nodejs20 이라고만 쓰기보다 구체적인 버전(20.x) 권장
+      Metadata:
+        BuildMethod: nodejs20.x # 이 부분이 있어야 npm install을 수행하고 build 폴더에 생성됩니다.
+
+  # ============================================
+  # API Gateway (REST API)
+  # ============================================
+  SafeReturnApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: !Sub safe-return-api-${Environment}
+      StageName: !Ref Environment
+      Cors:
+        AllowMethods: "'GET,POST,OPTIONS'"
+        AllowHeaders: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token'"
+        AllowOrigin: "'*'"
+        MaxAge: "'600'"
+
+  # ============================================
+  # Lambda Functions
+  # ============================================
+
+  # ============================================
+  # Lambda Functions
+  # ============================================
+  
+  # 안심귀갓길 조회
+  GetSafeTrailsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub safe-return-getSafeTrails-${Environment}
+      CodeUri: lambda/functions/getSafeTrails/
+      Handler: index.handler
+      Description: 안심귀갓길 조회 Lambda 함수
+      Policies:
+        - VPCAccessPolicy: {}
+      Events:
+        ApiEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref SafeReturnApi
+            Path: /api/getSafeTrails
+            Method: GET
+        OptionsEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref SafeReturnApi
+            Path: /api/getSafeTrails
+            Method: OPTIONS
+
+  # 안전시설 조회
+  GetSafePlacesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub safe-return-getSafePlaces-${Environment}
+      CodeUri: lambda/functions/getSafePlaces/
+      Handler: index.handler
+      Description: 안전시설(경찰시설) 조회 Lambda 함수
+      Policies:
+        - VPCAccessPolicy: {}
+      Events:
+        ApiEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref SafeReturnApi
+            Path: /api/getSafePlaces
+            Method: GET
+        OptionsEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref SafeReturnApi
+            Path: /api/getSafePlaces
+            Method: OPTIONS
+
+  # 범죄지역 조회
+  GetCrimeAreaFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub safe-return-getCrimeArea-${Environment}
+      CodeUri: lambda/functions/getCrimeArea/
+      Handler: index.handler
+      Description: 범죄지역 조회 Lambda 함수
+      Policies:
+        - VPCAccessPolicy: {}
+      Events:
+        ApiEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref SafeReturnApi
+            Path: /api/getCrimeArea
+            Method: GET
+        OptionsEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref SafeReturnApi
+            Path: /api/getCrimeArea
+            Method: OPTIONS
+
+  # 유동인구 데이터 조회
+  GetPedestrianDataFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub safe-return-getPedestrianData-${Environment}
+      CodeUri: lambda/functions/getPedestrianData/
+      Handler: index.handler
+      Description: 유동인구 데이터 조회 Lambda 함수
+      Policies:
+        - VPCAccessPolicy: {}
+      Events:
+        ApiEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref SafeReturnApi
+            Path: /api/getPedestrianData
+            Method: GET
+        OptionsEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref SafeReturnApi
+            Path: /api/getPedestrianData
+            Method: OPTIONS
+
+  # 유동인구 데이터 분석
+  AnalyzePedestrianDataFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub safe-return-analyzePedestrianData-${Environment}
+      CodeUri: lambda/functions/analyzePedestrianData/
+      Handler: index.handler
+      Description: 유동인구 데이터 분석 Lambda 함수
+      Policies:
+        - VPCAccessPolicy: {}
+      Events:
+        ApiEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref SafeReturnApi
+            Path: /api/analyzePedestrianData
+            Method: GET
+        OptionsEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref SafeReturnApi
+            Path: /api/analyzePedestrianData
+            Method: OPTIONS
+
+  # Gemini AI 챗봇
+  GeminiChatFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub safe-return-geminiChat-${Environment}
+      CodeUri: lambda/functions/geminiChat/
+      Handler: index.handler
+      Description: Gemini AI 챗봇 Lambda 함수
+      Timeout: 60
+      Policies:
+        - VPCAccessPolicy: {}
+      VpcConfig:
+        SecurityGroupIds: []
+        SubnetIds: []
+      Events:
+        ApiEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref SafeReturnApi
+            Path: /api/gemini
+            Method: POST
+        OptionsEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref SafeReturnApi
+            Path: /api/gemini
+            Method: OPTIONS
+
+  # ============================================
+  # 데이터 초기화 및 검증 Functions
+  # ============================================
+
+  # API 데이터 검증 (RDS에 저장하지 않고 API 형태만 확인)
+  ValidateApiDataFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub safe-return-validateApiData-${Environment}
+      CodeUri: lambda/functions/validateApiData/
+      Handler: index.handler
+      Description: API 데이터 검증 Lambda 함수 (저장하지 않음)
+      Timeout: 120
+      MemorySize: 1024
+      Policies:
+        - VPCAccessPolicy: {}
+      VpcConfig:
+        SecurityGroupIds: []
+        SubnetIds: []
+      Events:
+        ApiEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref SafeReturnApi
+            Path: /api/validateApiData
+            Method: GET
+        OptionsEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref SafeReturnApi
+            Path: /api/validateApiData
+            Method: OPTIONS
+
+  # 초기 데이터 수집 및 RDS 저장
+  InitializeDataFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub safe-return-initializeData-${Environment}
+      CodeUri: lambda/functions/initializeData/
+      Handler: index.handler
+      Description: 외부 API에서 데이터 수집 후 RDS에 저장하는 Lambda 함수
+      Timeout: 900  # 15분 (최대치)
+      MemorySize: 2048
+      Policies:
+        - VPCAccessPolicy: {}
+      # VPC 설정을 비워서 외부 인터넷 접속 가능하게 함
+      # 주의: RDS가 Public Access 설정이어야 함
+      VpcConfig:
+        SecurityGroupIds: []
+        SubnetIds: []
+      Events:
+        # EventBridge Scheduler로 매주 일요일 새벽 3시 실행 (UTC 기준 18:00 = KST 03:00)
+        ScheduleEvent:
+          Type: Schedule
+          Properties:
+            Schedule: 'cron(0 18 ? * SUN *)'
+            Description: 매주 일요일 새벽 3시 데이터 자동 수집 및 갱신
+            Enabled: true
+        # 수동 실행용 API 엔드포인트
+        ApiEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref SafeReturnApi
+            Path: /api/initializeData
+            Method: POST
+        OptionsEvent:
+          Type: Api
+          Properties:
+            RestApiId: !Ref SafeReturnApi
+            Path: /api/initializeData
+            Method: OPTIONS
+
+Outputs:
+  SafeReturnApiUrl:
+    Description: API Gateway endpoint URL
+    Value: !Sub "https://${SafeReturnApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}/"
+    Export:
+      Name: !Sub ${AWS::StackName}-ApiUrl
+  
+  SafeReturnApiId:
+    Description: API Gateway ID
+    Value: !Ref SafeReturnApi
+    Export:
+      Name: !Sub ${AWS::StackName}-ApiId
+  
+  CommonLayerArn:
+    Description: Common Layer ARN
+    Value: !Ref CommonLayer
+    Export:
+      Name: !Sub ${AWS::StackName}-CommonLayerArn

@@ -1,0 +1,53 @@
+# Node
+node_modules/
+.env
+.env.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# AWS Lambda 배포 관련
+.aws-sam/
+samconfig.toml
+*.zip
+bucket-policy.json
+
+# Lambda Layer
+lambda/layers/common/nodejs/node_modules/
+lambda/layers/common/nodejs/package-lock.json
+
+# Lambda Functions
+lambda/functions/*/node_modules/
+lambda/functions/*/package-lock.json
+
+# 웹 배포 시 자동 생성되는 파일 (로컬 개발용만 남기기)
+# static/js/config.js는 배포 시 자동 생성되므로 커밋하지 않음
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+logs/
+
+# 기타
+*.bak
+*.tmp
+*~
+samconfig.toml
+# Private configuration
+env.json
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.aws/
