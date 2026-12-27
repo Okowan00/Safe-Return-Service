@@ -1,0 +1,7 @@
+{
+  "httpMethod": "POST",
+  "body": "{\"contents\":[{\"parts\":[{\"text\":\"안심 귀갓길에 대해 설명해주세요.\"}]}]}",
+  "headers": {
+    "Content-Type": "application/json"
+  }
+}

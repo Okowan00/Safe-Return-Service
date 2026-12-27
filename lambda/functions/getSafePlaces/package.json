@@ -1,0 +1,6 @@
+{
+  "name": "get-safe-places",
+  "version": "1.0.0",
+  "description": "안전시설 조회 Lambda 함수",
+  "main": "index.js"
+}

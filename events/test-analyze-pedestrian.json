@@ -1,0 +1,9 @@
+{
+  "httpMethod": "GET",
+  "queryStringParameters": {
+    "district": "사당동"
+  },
+  "headers": {
+    "Content-Type": "application/json"
+  }
+}

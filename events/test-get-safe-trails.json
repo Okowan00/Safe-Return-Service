@@ -1,0 +1,10 @@
+{
+  "httpMethod": "GET",
+  "queryStringParameters": {
+    "x": "37.4804",
+    "y": "126.9765"
+  },
+  "headers": {
+    "Content-Type": "application/json"
+  }
+}

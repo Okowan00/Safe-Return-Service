@@ -1,0 +1,6 @@
+{
+  "name": "get-safe-trails",
+  "version": "1.0.0",
+  "description": "안심귀갓길 조회 Lambda 함수",
+  "main": "index.js"
+}

@@ -1,0 +1,6 @@
+{
+  "name": "get-crime-area",
+  "version": "1.0.0",
+  "description": "범죄지역 조회 Lambda 함수",
+  "main": "index.js"
+}

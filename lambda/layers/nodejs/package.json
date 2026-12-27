@@ -1,0 +1,9 @@
+{
+  "name": "safe-trail-common-layer",
+  "version": "1.0.0",
+  "description": "Common dependencies for Safe Trail Lambda functions",
+  "dependencies": {
+    "mysql2": "^3.6.5",
+    "axios": "^1.6.2"
+  }
+}
